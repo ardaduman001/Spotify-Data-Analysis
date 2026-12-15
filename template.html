@@ -1,0 +1,88 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Spotify • COE203</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6f2;color:#142f29;font:17px/1.5 system-ui}header{background:#0c3028;color:white;padding:18px 5%;display:flex;align-items:center;gap:15px;flex-wrap:wrap}b{margin-right:auto}button,select{font:inherit;padding:8px 14px;border-radius:8px;border:1px solid #aac8bb;background:white;color:#10372e;cursor:pointer}button:hover,button.active{background:#8af5b6}main{max-width:1180px;margin:auto;padding:30px 4%}h1,h2{line-height:1.12;letter-spacing:-.035em;margin:14px 0 20px;font-size:clamp(30px,4vw,52px)}h2{font-size:clamp(26px,3.4vw,42px)}small,strong,a{color:#17654f}small{font-weight:750;text-transform:uppercase;letter-spacing:.1em}article{border-top:1px solid #b5cec3;padding:28px 0}pre,.scroll{overflow:auto}pre{background:#0c3028;color:#b5fbd6;padding:22px;line-height:1.65;font-size:clamp(14px,1.6vw,21px);border-radius:10px}table{width:100%;white-space:nowrap;border-collapse:collapse;background:white;font-size:15px}td,th{padding:10px;text-align:left;border:1px solid #dce5de}.stats{display:flex;justify-content:space-between;flex-wrap:wrap;gap:18px;margin:22px 0}.stats span{display:block;font-size:32px;font-weight:700}img{width:100%;border-radius:10px}p{max-width:85ch}#notice{background:#bbf8cc;color:#113926;position:fixed;bottom:18px;right:16px;padding:12px 18px;border-radius:8px}footer{display:flex;align-items:center;justify-content:space-between}body.talk article{border:0;padding-top:5px}body.talk main{max-width:1080px}body.talk p{font-size:21px}body.talk pre{white-space:pre-wrap;overflow-wrap:anywhere}body.talk img{max-height:43vh;object-fit:contain}
+body.talk main{max-width:1500px;width:96%;padding:2vh 2%}
+body.talk header{padding:1vh 4%;font-size:15px}
+body.talk article{margin:0;padding:0}
+body.talk h2{font-size:min(3vw,5vh);margin:1.4vh 0}
+body.talk p{font-size:clamp(16px,1.6vw,26px);margin:1.6vh 0;max-width:none}
+body.talk pre.source{white-space:pre;margin:2vh 0;padding:1.6vh 0;font:clamp(14px,min(1.78vw,3.6vh),30px)/1.72 Menlo,Consolas,monospace;color:#f1fbf7}
+.source span{display:block;padding:0 1vw;border-left:5px solid transparent;cursor:pointer;min-width:max-content}
+.source span:hover,.source span:focus{background:#235d4c;border-color:#80ffc0;outline:none}
+.source em{font-style:normal;color:#85f6bc;font-weight:bold}
+.source i{display:inline-block;width:4ch;color:#9bbdb4;font-style:normal;user-select:none}
+body.talk footer{margin-top:1vh}
+body.talk #brief img{display:block;max-height:31vh;object-fit:contain;background:white}
+body.talk #brief article:last-child pre.source{font-size:min(1.62vw,3.15vh);line-height:1.4;margin:1vh 0}
+body.talk #notice{display:none}
+@media(max-width:760px){body.talk pre.source,body.talk #brief article:last-child pre.source{font-size:14px;overflow-x:auto}body.talk h2{font-size:24px}}
+</style>
+<header><b>COE203 &nbsp; / &nbsp; Spotify</b><button onclick="mode(0)">Dashboard</button><button onclick="mode(1)">Pipeline</button><button onclick="mode(2)">Present</button></header>
+<main><section id="pipeline">
+<article><small>Source • January 2020</small><h1>Are danceable tracks more popular?</h1>
+<p><a href="https://github.com/rfordatascience/tidytuesday/tree/master/data/2020/2020-01-21">TidyTuesday’s Spotify dataset</a> contains 32,833 rows and 23 columns. Each row links a recording to a playlist and its labels. The same track can appear many times.</p>
+<p>These raw examples show missing credits, a zero tempo and incomplete dates.</p><div class="scroll">@table</div><p>Popularity is a score from 0 to 100. Danceability runs from 0 to 1.</p></article>
+@steps
+<article><small>Storage • SQLite</small><h2>28,356 tracks across 32,251 playlist links</h2><p>The tracks table holds one row per ID. Membership connects tracks and playlists. Tags preserves all 32,833 label associations. Playlists stores the cleaned names.</p>
+<div class="scroll">@preview</div><p>Before plotting any genre, we select distinct track IDs so repeated appearances cannot increase their weight.</p></article>
+<article><small>Parquet • Separate read</small><h2>Do short recordings change the result?</h2><pre>sample = pd.read_parquet(root/'tracks.parquet', engine='pyarrow',
+    columns=['track_id','danceability','track_popularity'],
+    filters=[('seconds','>=',30)])</pre><p>The separate script requests three columns for 28,354 tracks. Removing two short clips shifts Pearson’s r from 0.0466 to 0.0463. Our conclusion holds.</p></article>
+</section>
+<section id="dash">
+<small>Spotify • Playlist sample</small><h2>Danceability and popularity</h2>
+<label>Playlist genre &nbsp;<select id="genre"></select></label>
+<div class="stats"><div>Unique tracks<span id="n"></span></div><div>Mean popularity<span id="mean"></span></div><div>Pearson r<span id="r"></span></div><div>High minus low<span id="gap"></span></div></div>
+<img id="plot" alt="Hexbin density of danceability and popularity and average score by danceability quintile">
+<p>Dark cells contain more tracks. Hexagons show density where thousands of points overlap. The bars compare five roughly equal groups within the selection. Tied scores stay together.</p>
+<p id="check"></p><p>Genre filters can overlap. These playlists describe a historical sample. They cannot establish cause and effect.</p></section>
+<section id="brief" hidden>
+<article><small>clean.py &nbsp; / &nbsp; TidyTuesday • Spotify • January 2020</small>
+<h2>Which missing values should we keep?</h2>
+<p>32,833 playlist rows. Five contain the text NA in all three credit fields.</p>
+@code1
+<p><strong>Result</strong> &nbsp; We mark the credits as missing and keep the audio measurements.</p></article>
+<article><small>clean.py &nbsp; / &nbsp; Dates and zero values</small>
+<h2>What does a zero mean?</h2>
+@code2
+<p>1,886 partial dates keep their original precision. We compare years to avoid inventing release days.</p>
+<p><strong>One zero tempo becomes unknown.</strong> All 2,703 zero popularity scores stay in the raw sample.</p></article>
+<article><small>clean.py &nbsp; / &nbsp; Track identity</small>
+<h2>Each track gets one vote</h2>
+@code3
+<p>We keep playlist links separately. If two rows disagree about the same track, the check stops the script.</p>
+<p><strong>32,833 rows − 4,477 repeat observations = 28,356 unique tracks</strong></p></article>
+<article><small>dashboard.py &nbsp; / &nbsp; SQLite tracks • Matplotlib</small>
+<h2>Are danceable tracks more popular?</h2>
+@code4
+<img id="talkplot" alt="Density of tracks and average popularity by danceability group">
+<p><strong>r = 0.0466</strong> &nbsp; The highest group averages 2.95 points more than the lowest. The linear relationship is weak.</p></article>
+</section>
+<footer hidden><button onclick="move(-1)">← Back</button><span id="counter"></span><button onclick="move(1)">Next →</button></footer></main>
+<div hidden role="status" id="notice"></div>
+<script>
+const views=@views;
+const el=id=>document.getElementById(id),genre=el('genre'),slides=[...document.querySelectorAll('#brief article')];
+let pos=0,current=0,timer;
+Object.keys(views).forEach(k=>genre.add(new Option(k,k)));
+function update(){
+ const v=views[genre.value];for(const k of ['n','mean','r','gap'])el(k).textContent=v[k];
+ el('plot').src='data:image/png;base64,'+v.img;
+ el('check').textContent='Excluding zero popularity scores gives r = '+v.zero+'.';
+ el('notice').textContent=genre.value+' • '+v.n+' tracks loaded';el('notice').hidden=false;
+ clearTimeout(timer);timer=setTimeout(()=>el('notice').hidden=true,2000)
+}
+function mode(m){
+ current=m;document.body.classList.toggle('talk',m===2);
+ document.querySelectorAll('header button').forEach((b,i)=>b.classList.toggle('active',i===m));
+ el('brief').hidden=m!==2;el('pipeline').hidden=m!==1;document.querySelector('footer').style.display=m===2?'flex':'none';
+ el('dash').hidden=m===2;
+ if(m===2){genre.selectedIndex=0;update();pos=0;move(0)}
+ window.scrollTo(0,0)
+}
+function move(delta){pos=Math.max(0,Math.min(slides.length-1,pos+delta));slides.forEach((s,i)=>s.hidden=i!==pos);el('counter').textContent=(pos+1)+' / '+slides.length;window.scrollTo(0,0)}
+document.onkeydown=e=>{if(current===2&&e.target!==genre){if(e.key==='ArrowRight')move(1);if(e.key==='ArrowLeft')move(-1);if(e.key==='Escape')mode(0)}};
+el('talkplot').src='data:image/png;base64,'+views['All tracks'].img;
+genre.onchange=update;update();mode(0);
+</script></html>
