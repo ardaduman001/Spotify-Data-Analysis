@@ -1,6 +1,12 @@
 # COE203 · Spotify playlist analysis
 
-Are more danceable tracks more popular? Across 28,356 unique tracks, Pearson’s r is 0.0466. The relationship is very weak.
+## 👥 Team Members
+
+- Bilgesu Karakurum
+- Ayşe Sude Şirin
+- Arda Duman
+- Arian Haidary
+- Abderraouf Achour
 
 [Cleaning report](CLEANING.md) · [Pandas pipeline](clean.py) · [Parquet query](subset.py) · [Dashboard code](dashboard.py)
 
